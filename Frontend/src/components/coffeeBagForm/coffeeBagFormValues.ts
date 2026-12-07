@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import type {
   CoffeeBag,
   CoffeeBagCreateRequest,
@@ -8,7 +8,15 @@ import { CoffeeBagCreateRequestSchema } from '@/api/coffeeBags/coffeeRequestSche
 
 export const ROAST_STYLES = ['Espresso', 'Filter', 'Omni'] as const;
 
-export const CoffeeBagFormSchema = CoffeeBagCreateRequestSchema;
+export const CoffeeBagFormSchema = CoffeeBagCreateRequestSchema.extend({
+  emptied: z
+    .string()
+    .optional()
+    .refine(
+      (value) => value === undefined || value === '' || !isFutureDate(value),
+      { message: 'Emptied cannot be in the future' },
+    ),
+});
 
 export type CoffeeBagFormValues = z.infer<typeof CoffeeBagFormSchema>;
 
@@ -19,6 +27,7 @@ const defaultValues: CoffeeBagFormValues = {
   roastStyle: '',
   flavourNotes: '',
   opened: '',
+  emptied: '',
 };
 
 export function getDefaultValues(): CoffeeBagFormValues {
@@ -33,19 +42,36 @@ export function getEditValues(coffeeBag: CoffeeBag): CoffeeBagFormValues {
     roastStyle: coffeeBag.roastStyle,
     flavourNotes: coffeeBag.flavourNotes ?? '',
     opened: coffeeBag.opened?.slice(0, 10) ?? '',
+    emptied: coffeeBag.emptied?.slice(0, 10) ?? '',
   };
 }
 
-function formatOpened(opened?: string) {
-  return opened ? new Date(`${opened}T00:00:00.000Z`).toISOString() : undefined;
+function formatDateOnly(value?: string) {
+  return value ? new Date(`${value}T00:00:00.000Z`).toISOString() : undefined;
+}
+
+function isFutureDate(value: string) {
+  return value > todayInputValue();
+}
+
+export function todayInputValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export function toCreateRequest(
   values: CoffeeBagFormValues,
 ): CoffeeBagCreateRequest {
   return {
-    ...values,
-    opened: formatOpened(values.opened),
+    roaster: values.roaster,
+    name: values.name,
+    origin: values.origin,
+    roastStyle: values.roastStyle,
+    flavourNotes: values.flavourNotes,
+    opened: formatDateOnly(values.opened),
   };
 }
 
@@ -54,7 +80,9 @@ export function toUpdateRequest(
 ): CoffeeBagUpdateRequest {
   return {
     ...values,
-    opened: formatOpened(values.opened),
+    opened: formatDateOnly(values.opened),
     clearOpened: values.opened === '',
+    emptied: formatDateOnly(values.emptied),
+    clearEmptied: values.emptied === '',
   };
 }

@@ -1,6 +1,11 @@
 import { useForm } from '@tanstack/react-form';
 import { useEffect, useRef, useState } from 'react';
-import { CoffeeBagFormSchema, ROAST_STYLES } from './coffeeBagFormValues';
+import { Trash2 } from 'lucide-react';
+import {
+  CoffeeBagFormSchema,
+  ROAST_STYLES,
+  todayInputValue,
+} from './coffeeBagFormValues';
 import type { CoffeeBagFormValues } from './coffeeBagFormValues';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +19,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 
-const DELETE_CONFIRM_TIMEOUT_MS = 5000;
+const CONFIRM_TIMEOUT_MS = 5000;
 
 interface CoffeeBagFormProps {
   initialValues: CoffeeBagFormValues;
@@ -26,7 +31,6 @@ interface CoffeeBagFormProps {
   onDelete?: () => void;
   isDeleting?: boolean;
   deleteDisabled?: boolean;
-  deleteDisabledReason?: string;
   resetOnSuccess?: boolean;
 }
 
@@ -40,11 +44,12 @@ export function CoffeeBagForm({
   onDelete,
   isDeleting = false,
   deleteDisabled = false,
-  deleteDisabledReason,
   resetOnSuccess = false,
 }: CoffeeBagFormProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmReopen, setConfirmReopen] = useState(false);
   const deleteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reopenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const form = useForm({
     defaultValues: initialValues,
@@ -65,6 +70,9 @@ export function CoffeeBagForm({
       if (deleteTimeoutRef.current !== null) {
         clearTimeout(deleteTimeoutRef.current);
       }
+      if (reopenTimeoutRef.current !== null) {
+        clearTimeout(reopenTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -80,7 +88,7 @@ export function CoffeeBagForm({
       }
       deleteTimeoutRef.current = setTimeout(() => {
         setConfirmDelete(false);
-      }, DELETE_CONFIRM_TIMEOUT_MS);
+      }, CONFIRM_TIMEOUT_MS);
       return;
     }
 
@@ -89,6 +97,25 @@ export function CoffeeBagForm({
     }
     setConfirmDelete(false);
     onDelete();
+  };
+
+  const handleReopenClick = () => {
+    if (!confirmReopen) {
+      setConfirmReopen(true);
+      if (reopenTimeoutRef.current !== null) {
+        clearTimeout(reopenTimeoutRef.current);
+      }
+      reopenTimeoutRef.current = setTimeout(() => {
+        setConfirmReopen(false);
+      }, CONFIRM_TIMEOUT_MS);
+      return;
+    }
+
+    if (reopenTimeoutRef.current !== null) {
+      clearTimeout(reopenTimeoutRef.current);
+    }
+    setConfirmReopen(false);
+    form.setFieldValue('emptied', '');
   };
 
   const isBusy = isLoading || isDeleting;
@@ -236,6 +263,46 @@ export function CoffeeBagForm({
         </form.Field>
       </div>
 
+      <form.Field name="emptied">
+        {(field) => {
+          if (!field.state.value) {
+            return null;
+          }
+
+          return (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="emptied">Emptied</FieldLabel>
+                <Input
+                  type="date"
+                  id="emptied"
+                  max={todayInputValue()}
+                  value={field.state.value || ''}
+                  onChange={(e) => field.handleChange(e.currentTarget.value)}
+                  onBlur={field.handleBlur}
+                />
+                {field.state.meta.errors.length > 0 &&
+                  field.state.meta.isTouched && (
+                    <FieldDescription>
+                      {field.state.meta.errors[0]?.message}
+                    </FieldDescription>
+                  )}
+              </Field>
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  variant={confirmReopen ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={handleReopenClick}
+                >
+                  {confirmReopen ? 'Confirm reopen' : 'Reopen'}
+                </Button>
+              </div>
+            </div>
+          );
+        }}
+      </form.Field>
+
       <form.Field name="flavourNotes">
         {(field) => (
           <Field>
@@ -262,26 +329,30 @@ export function CoffeeBagForm({
 
       <div className="flex flex-wrap items-center gap-2 pt-4">
         {onDelete !== undefined && (
-          <div className="flex flex-col gap-1">
-            <Button
-              type="button"
-              variant={confirmDelete ? 'destructive' : 'ghost'}
-              className={cn(!confirmDelete && 'text-destructive')}
-              onClick={handleDeleteClick}
-              disabled={isBusy || deleteDisabled}
-            >
-              {isDeleting
+          <Button
+            type="button"
+            variant={confirmDelete ? 'destructive' : 'ghost'}
+            size="icon"
+            className={cn(!confirmDelete && 'text-destructive')}
+            onClick={handleDeleteClick}
+            disabled={isBusy || deleteDisabled}
+            aria-label={
+              isDeleting
                 ? 'Deleting...'
                 : confirmDelete
                   ? 'Confirm delete'
-                  : 'Delete bag'}
-            </Button>
-            {deleteDisabled && deleteDisabledReason && (
-              <span className="text-xs text-muted-foreground">
-                {deleteDisabledReason}
-              </span>
-            )}
-          </div>
+                  : 'Delete bag'
+            }
+            title={
+              isDeleting
+                ? 'Deleting...'
+                : confirmDelete
+                  ? 'Confirm delete'
+                  : 'Delete bag'
+            }
+          >
+            <Trash2 />
+          </Button>
         )}
 
         <div className="ml-auto flex gap-2">

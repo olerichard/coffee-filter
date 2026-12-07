@@ -61,11 +61,6 @@ export function EditCoffeeBag({ coffeeBagId, onCancel }: EditCoffeeBagProps) {
   }
 
   const hasBrews = coffeeBag.brewCount > 0;
-  const deleteDisabledReason = hasBrews
-    ? coffeeBag.brewCount === 1
-      ? 'Used in 1 brew. Delete that brew first.'
-      : `Used in ${coffeeBag.brewCount} brews. Delete those brews first.`
-    : undefined;
 
   return (
     <CoffeeBagForm
@@ -82,7 +77,6 @@ export function EditCoffeeBag({ coffeeBagId, onCancel }: EditCoffeeBagProps) {
       }
       onDelete={() => deleteCoffeeBag(coffeeBag.id)}
       deleteDisabled={hasBrews}
-      deleteDisabledReason={deleteDisabledReason}
       onCancel={onCancel}
     />
   );

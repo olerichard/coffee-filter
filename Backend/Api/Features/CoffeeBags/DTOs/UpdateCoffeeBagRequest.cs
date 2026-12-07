@@ -12,6 +12,7 @@ public record UpdateCoffeeBagRequest
   public DateTime? Opened { get; set; }
   public DateTime? Emptied { get; set; }
   public bool ClearOpened { get; set; }
+  public bool ClearEmptied { get; set; }
 }
 
 public class UpdateCoffeeBagRequestValidator : AbstractValidator<UpdateCoffeeBagRequest>

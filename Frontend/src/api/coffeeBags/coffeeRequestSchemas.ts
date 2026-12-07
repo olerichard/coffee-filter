@@ -44,6 +44,7 @@ export const CoffeeBagUpdateRequestSchema = z.object({
   opened: z.string().optional(),
   emptied: z.string().optional(),
   clearOpened: z.boolean().optional(),
+  clearEmptied: z.boolean().optional(),
 });
 
 export type CoffeeBagUpdateRequest = z.infer<

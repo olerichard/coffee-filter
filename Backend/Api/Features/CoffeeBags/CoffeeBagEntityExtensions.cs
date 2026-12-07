@@ -53,7 +53,9 @@ public static class CoffeeBagEntityExtensions
       entity.Opened = null;
     else if (request.Opened is not null)
       entity.Opened = request.Opened;
-    if (request.Emptied is not null)
+    if (request.ClearEmptied)
+      entity.Emptied = null;
+    else if (request.Emptied is not null)
       entity.Emptied = request.Emptied;
   }
 }
