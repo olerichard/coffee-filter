@@ -104,9 +104,7 @@ export function BrewForm({
   }, []);
 
   const applyValues = (values: BrewFormValues) => {
-    // `form.reset` updates the store directly without running the form-level
-    // onChange listener, so persist the draft ourselves.
-    form.reset(values);
+    form.reset(values, { keepDefaultValues: true });
     onDraftChange?.(values);
   };
 
